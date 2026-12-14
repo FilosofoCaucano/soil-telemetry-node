@@ -1,0 +1,3 @@
+ArduinoJson
+DHT sensor library
+PubSubClient

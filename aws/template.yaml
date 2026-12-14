@@ -1,0 +1,120 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Soil telemetry node - AWS IoT Core to DynamoDB
+
+Parameters:
+  ThingName:
+    Type: String
+    Default: soil-node-01
+    AllowedPattern: "[a-zA-Z0-9_-]+"
+    Description: Device name. Must match THING_NAME in secrets.h
+  RetentionDays:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    Description: Days before DynamoDB deletes a reading
+
+Resources:
+  Thing:
+    Type: AWS::IoT::Thing
+    Properties:
+      ThingName: !Ref ThingName
+
+  # Each device can only connect as itself and publish to its own topic
+  DevicePolicy:
+    Type: AWS::IoT::Policy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: iot:Connect
+            Resource: !Sub "arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:client/${!iot:Connection.Thing.ThingName}"
+            Condition:
+              Bool:
+                iot:Connection.Thing.IsAttached: "true"
+          - Effect: Allow
+            Action: iot:Publish
+            Resource: !Sub "arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:topic/soil/${!iot:Connection.Thing.ThingName}/telemetry"
+
+  ReadingsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: device_id
+          AttributeType: S
+        - AttributeName: received_at
+          AttributeType: N
+      KeySchema:
+        - AttributeName: device_id
+          KeyType: HASH
+        - AttributeName: received_at
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
+  RuleErrors:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RetentionInDays: 7
+
+  RuleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: iot.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: write-readings
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !GetAtt ReadingsTable.Arn
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:DescribeLogStreams
+                  - logs:PutLogEvents
+                Resource: !GetAtt RuleErrors.Arn
+
+  # The device ID comes from the topic, so a device cannot write as another one
+  StoreReadings:
+    Type: AWS::IoT::TopicRule
+    Properties:
+      TopicRulePayload:
+        AwsIotSqlVersion: "2016-03-23"
+        Sql: !Sub >-
+          SELECT *, topic(2) AS device_id, timestamp() AS received_at,
+          floor(timestamp() / 1000) + ${RetentionDays} * 86400 AS expires_at
+          FROM 'soil/+/telemetry'
+        Actions:
+          - DynamoDBv2:
+              RoleArn: !GetAtt RuleRole.Arn
+              PutItem:
+                TableName: !Ref ReadingsTable
+        ErrorAction:
+          CloudwatchLogs:
+            LogGroupName: !Ref RuleErrors
+            RoleArn: !GetAtt RuleRole.Arn
+
+Outputs:
+  TableName:
+    Description: DynamoDB table with the readings
+    Value: !Ref ReadingsTable
+  PolicyName:
+    Description: Policy to attach to the device certificate
+    Value: !Ref DevicePolicy
+  ThingName:
+    Description: Thing to attach to the device certificate
+    Value: !Ref Thing

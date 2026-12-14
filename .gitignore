@@ -1,0 +1,6 @@
+secrets.h
+*.pem
+*.pem.crt
+*.pem.key
+*.key
+build/
