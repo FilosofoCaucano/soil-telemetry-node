@@ -6,6 +6,10 @@ An ESP32 node that measures soil moisture, air temperature and air humidity, and
 
 **[The story of this project, with pictures](https://main.dvp96gnnlun1.amplifyapp.com/projects/soil-telemetry-node.html)**
 
+> **Español:** un nodo ESP32 que mide la humedad del suelo y la temperatura y humedad del aire, y envía los datos por MQTT a AWS IoT Core, que los guarda en DynamoDB. Corre en el simulador Wokwi, sin comprar nada. Está en desarrollo: los sensores son simulados y falta probarlo con una cuenta real de AWS. [La historia del proyecto, con imágenes](https://main.dvp96gnnlun1.amplifyapp.com/proyectos/nodo-de-suelo.html).
+>
+> **Português:** um nó ESP32 que mede a umidade do solo e a temperatura e umidade do ar, e envia os dados por MQTT para o AWS IoT Core, que os guarda no DynamoDB. Roda no simulador Wokwi, sem comprar nada. Está em desenvolvimento: os sensores são simulados e falta testá-lo com uma conta real da AWS. [A história do projeto, com imagens](https://main.dvp96gnnlun1.amplifyapp.com/projetos/no-de-solo.html).
+
 > **Status:** in development. The firmware compiles and the AWS template passes linting on every push. The sensors are simulated; there is no physical node yet. Demo mode has been run in Wokwi ([open the simulation](https://wokwi.com/projects/483531170753228801)). AWS mode has not been tested against a real AWS account yet.
 
 ## Architecture
