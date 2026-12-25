@@ -1,6 +1,10 @@
+[![Cover: a low-poly model of the project](docs/cover.jpg)](https://main.dvp96gnnlun1.amplifyapp.com/projects/soil-telemetry-node.html)
+
 # Soil Telemetry Node
 
 An ESP32 node that measures soil moisture, air temperature and air humidity, and sends the readings over **MQTT** to **AWS IoT Core**, which stores them in **DynamoDB**. It runs in the [Wokwi](https://wokwi.com) simulator, so no hardware is needed.
+
+**[The story of this project, with pictures](https://main.dvp96gnnlun1.amplifyapp.com/projects/soil-telemetry-node.html)**
 
 > **Status:** in development. The firmware compiles and the AWS template passes linting on every push. The sensors are simulated; there is no physical node yet. Demo mode has been run in Wokwi ([open the simulation](https://wokwi.com/projects/483531170753228801)). AWS mode has not been tested against a real AWS account yet.
 
